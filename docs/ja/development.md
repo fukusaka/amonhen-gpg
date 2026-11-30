@@ -65,7 +65,7 @@ swift scripts/make-banner.swift    # docs/images/banner.png
 
 ## リリース
 
-CI（`.github/workflows/ci.yml`）は、`main` への push と pull request のたびにテストを流します。ただし、Markdown のファイルか `docs/` だけを変える pull request では流しません。テストは同じ中身（tree）につき 1 回です。pull request のテストが通ると成果物 `tested-<tree>` を残し、同じ tree の `main` への push（または、試した親から文書だけを変えたもの）ではテストを飛ばします（`scripts/ci-tested-tree.sh`）。CodeQL は pull request では流さず、`main` への push のたびに Rust と Actions を、週に 1 回は Swift も含めてすべてを調べます。`main` では、通ったら署名・公証した
+CI（`.github/workflows/ci.yml`）は、`main` への push と pull request のたびにテストを流します。ただし、Markdown のファイルか `docs/` だけを変える pull request では流しません。テストは同じ中身（tree）につき 1 回です。pull request のテストが通ると成果物 `tested-<tree>` を残し、同じ tree の `main` への push（または、試した親から文書だけを変えたもの）ではテストを飛ばします（`scripts/ci-tested-tree.sh`）。`main` がもう先に進んだコミットでは、macOS のテストと snapshot を先のコミットの CI に任せます（`scripts/ci-main-moved.sh`）。その実行は通ったことになります。CodeQL は pull request では流さず、`main` への push のたびに Rust と Actions を、週に 1 回は Swift も含めてすべてを調べます。`main` では、通ったら署名・公証した
 snapshot を作り、`snapshot` の pre-release を置き換えます。`Cargo.toml` と同じ版の `v<版>` のタグを打ち、CI が
 通っていれば、ビルドして公証し、承認されたら正式版を出します（`release.yml`）。署名と公証の secret は、環境
 `release` に置いてあります。環境 `publish` は secret を持たず承認者を求めるので、Release は誰かが承認してから
