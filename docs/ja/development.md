@@ -66,10 +66,12 @@ swift scripts/make-banner.swift    # docs/images/banner.png
 ## リリース
 
 CI（`.github/workflows/ci.yml`）は、`main` への push と pull request のたびにテストを流します。ただし、Markdown のファイルか `docs/` だけを変える pull request では流しません。テストは同じ中身（tree）につき 1 回です。pull request のテストが通ると成果物 `tested-<tree>` を残し、同じ tree の `main` への push（または、試した親から文書だけを変えたもの）ではテストを飛ばします（`scripts/ci-tested-tree.sh`）。`main` がもう先に進んだコミットでは、macOS のテストと snapshot を先のコミットの CI に任せます（`scripts/ci-main-moved.sh`）。その実行は通ったことになります。CodeQL は pull request では流さず、`main` への push のたびに Rust と Actions を、週に 1 回は Swift も含めてすべてを調べます。`main` では、通ったら署名・公証した
-snapshot を作り、`snapshot` の pre-release を置き換えます。`Cargo.toml` と同じ版の `v<版>` のタグを打ち、CI が
-通っていれば、ビルドして公証し、承認されたら正式版を出します（`release.yml`）。署名と公証の secret は、環境
-`release` に置いてあります。環境 `publish` は secret を持たず承認者を求めるので、Release は誰かが承認してから
-作られます。
+snapshot を作り、`snapshot` の pre-release を置き換えます。`Cargo.toml` の版を上げたコミットでは、snapshot の代わりに正式版を
+コンパイルし、署名の鍵を使わずに 30 日残します（`stable-compiled`。`scripts/ci-release-commit.sh`）。`Cargo.toml`
+と同じ版の `v<版>` のタグを打ち、CI が通っていれば、承認を待ってから、そのコンパイルしたもの（なければコンパイルから）を
+組み立てて署名・公証し、Release を作ります（`release.yml`）。署名と公証の secret は、環境 `release` に置いてあります。
+環境 `publish` は secret を持たず承認者を求めるので、誰かが承認するまで、署名も Release もしません。
+`scripts/build-app.sh` は、`scripts/compile-app.sh` と `scripts/package-app.sh` の両方を行います。
 
 利用者から見える変更は、`CHANGELOG.md`（英語だけ）の `Unreleased` に書きます。コミットごとではなく、リリースごとに
 まとめます。版を出すときは:
@@ -81,6 +83,6 @@ snapshot を作り、`snapshot` の pre-release を置き換えます。`Cargo.t
    （`gh workflow run build.yml --ref main`）。正式版と同じく app を作って署名・公証し、zip を 1 週間、成果物に残す。
    Release は作らない。
 4. そのコミットに `vx.y.z` のタグを打って push する。
-5. Release のワークフローが Publish で止まったら、その実行から成果物 `app` を落とし、公証した zip を確かめて、
-   成果物が残っている 1 週間のうちに承認する（実行の画面の Review deployments）。却下すれば Release は作られない。
+5. Release のワークフローが「Approve the release」で止まったら承認する（実行の画面の Review deployments）。
+   そのあとで署名・公証し、Release を作る。却下すれば何も署名せず、Release も作られない。
    後でやり直すなら、同じ実行の失敗したジョブを流し直す。

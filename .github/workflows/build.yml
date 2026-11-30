@@ -1,7 +1,13 @@
 name: Build
 
-# 配る Amonhen GPG.app を作る（ci.yml の snapshot と release.yml から呼ぶ）。署名して zip にし、notarize なら公証に出して
-# 結果を綴じ込む。成果物 app: dist/ の zip。
+# 配る Amonhen GPG.app を作る（ci.yml の snapshot・正式版のコンパイルと release.yml から呼ぶ）。compile でコンパイルし、
+# package で組み立てて署名し、zip にし、notarize なら公証に出して結果を綴じ込む。成果物 app: dist/ の zip。
+#
+# 署名の前で 2 つに分けられる。package が false なら、コンパイルだけをして、その成果物（<mode>-compiled）を残す
+# （ci.yml が、版を上げたコミットで正式版をコンパイルしておく）。from-run に実行の番号を渡すと、コンパイルはせずに、
+# その実行の成果物から組み立てて署名する（release.yml が、承認のあとで）。成果物の名前は mode で始まるので、
+# snapshot のものを正式版に取り違えない。
+#
 # 配るものなので、キャッシュは使わない（ほかの実行が書いたキャッシュを読むと、それに中身を左右されうる）。
 # タグを打つ前の確認に、手でも起動できる（main で。署名と公証の secret は main と v* タグからしか使えない）。
 # 正式版と同じく署名して公証し、zip を成果物に残すが、Release は作らない。
@@ -29,6 +35,18 @@ on:
       notarize:
         type: boolean
         default: false
+      # 組み立てて署名するか。false ならコンパイルまで。
+      package:
+        type: boolean
+        default: true
+      # コンパイルせずに、この実行（番号）がコンパイルした成果物から組み立てる。
+      from-run:
+        type: string
+        default: ''
+      # 成果物を残す日数。ci.yml が版を上げたコミットでコンパイルした正式版は、タグを打つまで残す。
+      retention-days:
+        type: number
+        default: 7
     outputs:
       version:
         value: ${{ jobs.package.outputs.version }}
@@ -37,20 +55,48 @@ on:
 
 permissions: {}
 
-# 同じワークフロー（呼ぶ側か手動）・同じ ref のビルドは 1 つずつ。途中で止めると公証が宙に浮くので、止めずに待たせる。
+# 組は実行ごと。ワークフローや ref で組にすると、main の CI のコミットごとの実行が同じ組で待ち、新しく待ち始めた
+# ものが古い待ちを取り消して、そのコミットの CI が通らなかったことになる。途中で止めると公証が宙に浮くので止めない。
 concurrency:
-  group: build-${{ github.workflow }}-${{ github.ref }}
+  group: build-${{ github.run_id }}-${{ inputs.mode }}
   cancel-in-progress: false
 
 jobs:
+  compile:
+    name: Compile
+    if: inputs.from-run == ''
+    runs-on: macos-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read # コミットを取ってくる
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      # runner の rustup で、その時点の stable を入れる。
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: scripts/compile-app.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.mode }}-compiled
+          path: dist/bin/
+          # 組み立てるまでの受け渡しだけなので、長く残さない（既定は 7 日。手で起動したときは inputs がないので 7 日）。
+          retention-days: ${{ inputs.retention-days || 7 }}
+          if-no-files-found: error
+
   package:
     name: Build, sign and notarize
+    needs: compile
+    # 手で起動したときは inputs.package がないので、いつも組み立てる。from-run なら、コンパイルは飛ばしている。
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || inputs.package) && (inputs.from-run != '' || needs.compile.result == 'success') }}
     # 署名と公証の鍵は、環境 release の secret に置く（この仕事だけが読める）。呼ぶ側は secrets: inherit で渡す。
     environment: release
     runs-on: macos-latest
     timeout-minutes: 60
     permissions:
       contents: read # コミットを取ってくる
+      actions: read # コンパイルした成果物を取ってくる（from-run なら別の実行の）
     env:
       MODE: ${{ inputs.mode }}
       AMONHEN_CERT_P12: ${{ secrets.AMONHEN_CERT_P12 }}
@@ -70,8 +116,12 @@ jobs:
           # snapshot の版は、前のリリースからのコミット数を数える。
           fetch-depth: 0
           persist-credentials: false
-      # runner の rustup で、その時点の stable を入れる。
-      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.mode }}-compiled
+          path: dist/bin
+          run-id: ${{ inputs.from-run || github.run_id }}
+          github-token: ${{ github.token }}
       - run: scripts/import-signing-certificate.sh
       # Developer ID の署名がなければ止める（ad-hoc のものを配らない。secret が渡っていないのに気づけるように）。
       - run: test -n "${AMONHEN_SIGN_IDENTITY:-}"
@@ -81,7 +131,7 @@ jobs:
       - id: package
         run: |
           echo "version=$(scripts/version.sh "$MODE")" >> "$GITHUB_OUTPUT"
-          echo "zip=$(scripts/build-app.sh "$MODE" | tail -1)" >> "$GITHUB_OUTPUT"
+          echo "zip=$(scripts/package-app.sh "$MODE" | tail -1)" >> "$GITHUB_OUTPUT"
       # 誰の署名か（ダウンロードしなくても、ここで確かめられるように）。
       - run: codesign -dvv dist/*.app 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier|Timestamp)='
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -89,5 +139,5 @@ jobs:
           name: app
           path: dist/*.zip
           # Release に載せるまでの受け渡しだけなので、長く残さない。
-          retention-days: 7
+          retention-days: ${{ inputs.retention-days || 7 }}
           if-no-files-found: error

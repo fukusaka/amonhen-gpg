@@ -72,10 +72,13 @@ only change Markdown files or `docs/`. The tests run once per tree: when a pull 
 parent) skips them (`scripts/ci-tested-tree.sh`). On `main`, a commit that `main` has already moved past leaves the macOS
 tests and the snapshot to the newer commit's CI (`scripts/ci-main-moved.sh`); its run still passes. CodeQL scans `main` after each push (Rust and Actions) and everything weekly,
 Swift included; it does not run on pull requests. On `main`, when they pass, it builds a signed and notarized snapshot
-and replaces the `snapshot` pre-release. A `v<version>` tag that matches `Cargo.toml` and has passed CI is built and
-notarized, then released once approved (`release.yml`). The signing and notarization secrets live in
-the `release` environment; the `publish` environment holds no secrets and requires a reviewer, so the Release is made
-only after someone approves it.
+and replaces the `snapshot` pre-release. On the commit that raises the version in `Cargo.toml`, CI compiles the stable app instead of a
+snapshot and keeps it for 30 days (`stable-compiled`, `scripts/ci-release-commit.sh`), without the signing keys. A
+`v<version>` tag that matches `Cargo.toml` and has passed CI waits for approval, then packages that compiled app (or
+compiles it again if there is none), signs and notarizes it, and makes the Release (`release.yml`). The signing and
+notarization secrets live in the `release` environment; the `publish` environment holds no secrets and requires a
+reviewer, so nothing is signed or released until someone approves it. `scripts/build-app.sh` runs both halves,
+`scripts/compile-app.sh` and `scripts/package-app.sh`.
 
 User-visible changes go under `Unreleased` in `CHANGELOG.md` (English only), grouped per release rather than per
 commit. To release:
@@ -87,6 +90,6 @@ commit. To release:
    (`gh workflow run build.yml --ref main`). It builds, signs and notarizes the stable app like a release and keeps the
    zip as an artifact for a week, without making a Release.
 4. Tag that commit `vx.y.z` and push the tag.
-5. When the Release workflow stops at Publish, download the `app` artifact from its run, check the notarized zip, and
-   approve the deployment within a week, while the artifact is kept (Review deployments on the run's page). Rejecting
-   it leaves no Release; to try again later, re-run the failed jobs of the same run.
+5. When the Release workflow stops at "Approve the release", approve the deployment (Review deployments on the run's
+   page). It then signs, notarizes and publishes. Rejecting it signs nothing and leaves no Release; to try again later,
+   re-run the failed jobs of the same run.
