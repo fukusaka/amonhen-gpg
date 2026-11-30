@@ -3,14 +3,10 @@ name: CodeQL
 # コードの脆弱性を CodeQL で調べ、結果を Security の Code scanning に載せる。GitHub の既定の設定（default setup）
 # では Swift を `swift build` だけで作ろうとして失敗する（先に scripts/build-core.sh で Rust のコアと生成するヘッダーを
 # 作る必要がある）ので、ここで手順を決める。Rust と Actions はビルドせずに調べる。
+# PR では流さない（main への push で同じ中身を調べるので。見つかったものは Code scanning に載り、直しは次の PR で）。
 on:
   push:
     branches: [main]
-  # 文書だけを変える PR では流さない（main への push では流す）。
-  pull_request:
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
   schedule:
     # 依存や CodeQL の規則が新しくなったときのために、週に 1 回も流す。
     - cron: '23 4 * * 1'
@@ -19,7 +15,7 @@ permissions: {}
 
 concurrency:
   group: codeql-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: false
 
 jobs:
   analyze:
@@ -27,11 +23,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { language: actions, build-mode: none, runner: ubuntu-latest }
-          - { language: rust, build-mode: none, runner: ubuntu-latest }
-          - { language: swift, build-mode: manual, runner: macos-latest }
-    runs-on: ${{ matrix.runner }}
+        # Swift は macOS で 12〜15 分かかり、数の少ない macOS のランナー（同時に 5 つまで）を長く取るので、main への
+        # push では流さず、週に 1 回だけ流す（main にマージが続くと、push ごとの Swift が PR の CI を待たせる）。
+        language: ${{ fromJSON(github.event_name == 'schedule' && '["actions","rust","swift"]' || '["actions","rust"]') }}
+    # Swift だけ macOS でビルドして調べる。ほかはビルドしない。
+    runs-on: ${{ matrix.language == 'swift' && 'macos-latest' || 'ubuntu-latest' }}
     timeout-minutes: 60
     permissions:
       contents: read # コミットを取ってくる
@@ -48,7 +44,7 @@ jobs:
       - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
           languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.build-mode }}
+          build-mode: ${{ matrix.language == 'swift' && 'manual' || 'none' }}
       # CodeQL はビルドを x86_64 の tracer の下で動かすので、swift build も既定では x86_64 向けに組み、arm64 の
       # Rust のコアとリンクできない。CodeQL が見るのはこのビルドなので、arm64 向けと決めて組む。
       - if: matrix.language == 'swift'
