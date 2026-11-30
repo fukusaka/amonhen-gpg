@@ -1,7 +1,7 @@
 name: CI
 
 # テストが通ったら、main への push では snapshot という pre-release を作り直す（テストが落ちたコミットは配らない）。
-# snapshot は署名するが公証はしない。
+# snapshot も正式版と同じく署名して公証する（ブラウザで取っても開けるように）。
 on:
   push:
     branches: [main]
@@ -77,6 +77,7 @@ jobs:
       contents: read # コミットを取ってくる
     with:
       mode: snapshot
+      notarize: true
     # 署名と公証の鍵は環境 release の secret。渡さないと、環境を指定した build.yml のジョブの中でも空になる。
     secrets: inherit # zizmor: ignore[secrets-inherit]
 
@@ -110,4 +111,4 @@ jobs:
         run: |
           gh release delete snapshot --yes --cleanup-tag || true
           gh release create snapshot dist/*.zip --prerelease --target "$GITHUB_SHA" --title "Snapshot $VERSION" \
-            --notes "The latest main ($VERSION), rebuilt whenever CI passes. Signed but not notarized."
+            --notes "The latest main ($VERSION), rebuilt whenever CI passes. Signed and notarized."

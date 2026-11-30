@@ -6,8 +6,7 @@
 # --user はユーザーのアプリフォルダ（~/Applications）に、--system は /Applications に、--dir は指定したフォルダ
 # （なければ作る）に入れる。どれも付けなければ、
 # 今入っているところ（~/Applications にだけあればそこ、なければ /Applications）を新しくする。
-# curl で取ってくるファイルには quarantine 属性が付かない（正式版は署名・公証してあるので、付いていても開ける。
-# snapshot は公証していないので、ブラウザで取ってくると初回は macOS が止める）。
+# 正式版も snapshot も署名・公証してあるので、ブラウザで取ってきても（quarantine 属性が付いても）開ける。
 set -eu
 usage() {
     echo "usage: $0 [--user|--system|--dir <folder>] [stable|snapshot]" >&2

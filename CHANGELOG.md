@@ -6,6 +6,10 @@ notes.
 
 ## Unreleased
 
+### Changed
+
+- Snapshots are notarized too, so they open without a security warning even when downloaded in a browser.
+
 ## [0.6.1] - 2026-11-27
 
 Files carried between your Macs are easier to tell apart: signing requests and local signatures are named after
