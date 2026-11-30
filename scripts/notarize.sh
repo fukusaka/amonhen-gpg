@@ -12,8 +12,22 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 echo "$AMONHEN_NOTARY_KEY" | base64 --decode > "$work/key.p8"
-xcrun notarytool submit "$zip" --key "$work/key.p8" --key-id "$AMONHEN_NOTARY_KEY_ID" \
-    --issuer "$AMONHEN_NOTARY_ISSUER" --wait --timeout 30m
+notary() {
+    xcrun notarytool "$@" --key "$work/key.p8" --key-id "$AMONHEN_NOTARY_KEY_ID" --issuer "$AMONHEN_NOTARY_ISSUER"
+}
+# 終わり方には頼らず結果を見て、Accepted でなければ Apple の記録（どこが通らなかったか）を出して止める。
+result=$(notary submit "$zip" --wait --timeout 30m --output-format json) || {
+    echo "$result" >&2
+    exit 1
+}
+id=$(printf '%s' "$result" | plutil -extract id raw -o - - 2>/dev/null || true)
+status=$(printf '%s' "$result" | plutil -extract status raw -o - - 2>/dev/null || true)
+echo "公証: $(basename "$zip") は ${status:-不明}（${id:-ID なし}）"
+if [ "$status" != Accepted ]; then
+    echo "$result" >&2
+    if [ -n "$id" ]; then notary log "$id" >&2 || true; fi
+    exit 1
+fi
 xcrun stapler staple "$app"
 xcrun stapler validate "$app"
 rm -f "$zip"
