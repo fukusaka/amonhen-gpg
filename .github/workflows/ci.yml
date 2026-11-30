@@ -2,10 +2,13 @@ name: CI
 
 # テストが通ったら、main への push では snapshot という pre-release を作り直す（テストが落ちたコミットは配らない）。
 # snapshot も正式版と同じく署名して公証する（ブラウザで取っても開けるように）。
+# 試験は同じ中身（tree）につき 1 回: PR の CI が試した中身がそのまま main に入ったら、main では流さない
+# （scripts/ci-tested-tree.sh）。
 on:
   push:
     branches: [main]
-  # 文書だけを変える PR では流さない。main への push はいつも流す（release.yml がタグのコミットの CI を確かめるため）。
+  # 文書だけを変える PR では流さない。main への push はいつも流す（release.yml がタグのコミットの CI を確かめるため。
+  # 同じ中身を試してあれば、試験だけを飛ばす）。
   pull_request:
     paths-ignore:
       - '**.md'
@@ -23,10 +26,34 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # 試験を流すか（scripts/ci-tested-tree.sh。同じ中身を試してあれば main では流さない）。
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # コミットを取ってくる
+      actions: read # 試した中身の印（成果物 tested-<tree>）を探す
+    outputs:
+      tree: ${{ steps.tree.outputs.tree }}
+      tested: ${{ steps.tree.outputs.tested }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 1 つ前のコミットからの違いを見る（scripts/ci-tested-tree.sh）。
+          fetch-depth: 2
+          persist-credentials: false
+      - id: tree
+        run: scripts/ci-tested-tree.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   # コアは GTK4・WinUI でも使うので、Linux でも試す。結合テストは本物の gpg を一時的な鍵束で動かす（gpg がないと
   # 黙って飛ばすので、先に入っていることを確かめる）。
   rust:
     name: Rust (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.tested != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -51,6 +78,8 @@ jobs:
 
   swift:
     name: Swift
+    needs: changes
+    if: needs.changes.outputs.tested != 'true'
     runs-on: macos-latest
     timeout-minutes: 30
     permissions:
@@ -67,10 +96,49 @@ jobs:
       - run: swift test
         working-directory: apps/macos
 
+  # 試験が通った中身（tree）の印。main への push の CI は、同じ中身なら試験を流さない（scripts/ci-tested-tree.sh）。
+  # main への push で試験を流したときは、main がまだこのコミットなら印を残す。
+  tested:
+    name: Tested
+    needs: [changes, rust, swift]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # main の先頭を読む
+    steps:
+      - id: keep
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          TESTED: ${{ needs.changes.outputs.tested }}
+          TREE: ${{ needs.changes.outputs.tree }}
+        run: |
+          if [ "$EVENT" = push ] && [ "$TESTED" != true ]; then
+            head=$(gh api "repos/$GH_REPO/commits/main" --jq .sha || true)
+            if [ "$head" != "$GITHUB_SHA" ]; then
+              echo "main has moved on to $head; not marking this tree as tested"
+              exit 0
+            fi
+          fi
+          echo "$TREE" > tested
+          echo "keep=true" >> "$GITHUB_OUTPUT"
+      - if: steps.keep.outputs.keep == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-${{ needs.changes.outputs.tree }}
+          path: tested
+          # PR を開いてからマージするまで。切れたら main で試験を流すだけ。
+          retention-days: 30
+          if-no-files-found: error
+
   snapshot-build:
     name: Snapshot build
-    needs: [rust, swift]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # 試験は、同じ中身を試してあれば飛ばす（skipped）ので、落ちたもの・取り消したものがないかで決める。changes が
+    # 落ちると試験はすべて飛ぶので、changes も待つ。
+    needs: [changes, rust, swift]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     # actionlint がまだ $/ の書き方を読めないので、./ で呼ぶ。
     uses: ./.github/workflows/build.yml # zizmor: ignore[self-repository]
     permissions:
@@ -84,6 +152,9 @@ jobs:
   snapshot-publish:
     name: Snapshot publish
     needs: snapshot-build
+    # 状態を見る関数（!cancelled() など）のない if は、祖先に skipped のジョブ（試し済みで飛ばした試験）があると
+    # 自分も飛ぶので、直接の needs の結果で判断する。
+    if: ${{ !cancelled() && needs.snapshot-build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # 新しいコミットの snapshot が来たら、前のものを載せるのはやめる。

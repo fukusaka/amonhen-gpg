@@ -67,7 +67,9 @@ swift scripts/make-banner.swift    # docs/images/banner.png
 ## Releases
 
 CI (`.github/workflows/ci.yml`) runs the tests on every push to `main` and on pull requests, except pull requests that
-only change Markdown files or `docs/`. CodeQL scans `main` after each push (Rust and Actions) and everything weekly,
+only change Markdown files or `docs/`. The tests run once per tree: when a pull request's tests pass, CI keeps a
+`tested-<tree>` artifact, and a push to `main` with the same tree (or one that only changes documents since a tested
+parent) skips them (`scripts/ci-tested-tree.sh`). CodeQL scans `main` after each push (Rust and Actions) and everything weekly,
 Swift included; it does not run on pull requests. On `main`, when they pass, it builds a signed and notarized snapshot
 and replaces the `snapshot` pre-release. A `v<version>` tag that matches `Cargo.toml` and has passed CI is built and
 notarized, then released once approved (`release.yml`). The signing and notarization secrets live in
