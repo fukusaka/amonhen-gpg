@@ -9,12 +9,13 @@ name: CI
 on:
   push:
     branches: [main]
-  # 文書だけを変える PR では流さない。main への push はいつも流す（release.yml がタグのコミットの CI を確かめるため。
-  # 同じ中身を試してあれば、試験だけを飛ばす）。
+  # 文書とランディングページ（site/）だけを変える PR では流さない。main への push はいつも流す（release.yml が
+  # タグのコミットの CI を確かめるため。同じ中身を試してあれば、試験だけを飛ばす）。
   pull_request:
     paths-ignore:
       - '**.md'
       - 'docs/**'
+      - 'site/**'
 
 # 既定では何も許さず、要るものだけをジョブで許す。
 permissions: {}

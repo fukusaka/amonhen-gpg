@@ -64,10 +64,23 @@ swift scripts/make-icon.swift      # apps/macos/Icons (and AppIcon-sizes.png to 
 swift scripts/make-banner.swift    # docs/images/banner.png
 ```
 
+## Landing page
+
+The landing page (https://fukusaka.github.io/amonhen-gpg/) is plain HTML in `site/`: `index.html` in English and
+`ja/index.html` in Japanese; change both. `{{VERSION}}` stands for the latest stable release. To look at it locally:
+
+```sh
+scripts/build-site.sh /tmp/site 0.6.2    # without a version, asks GitHub for the latest release (gh)
+python3 -m http.server -d /tmp/site
+```
+
+`.github/workflows/pages.yml` builds and publishes it to GitHub Pages when `site/`, the images or the icon change on
+`main`, and after each release (`release.yml` runs it last), so the download links follow the latest version.
+
 ## Releases
 
 CI (`.github/workflows/ci.yml`) runs the tests on every push to `main` and on pull requests, except pull requests that
-only change Markdown files or `docs/`. The tests run once per tree: when a pull request's tests pass, CI keeps a
+only change Markdown files, `docs/` or `site/`. The tests run once per tree: when a pull request's tests pass, CI keeps a
 `tested-<tree>` artifact, and a push to `main` with the same tree (or one that only changes documents since a tested
 parent) skips them (`scripts/ci-tested-tree.sh`). On `main`, a commit that `main` has already moved past leaves the macOS
 tests and the snapshot to the newer commit's CI (`scripts/ci-main-moved.sh`); its run still passes. CodeQL scans `main` after each push (Rust and Actions) and everything weekly,

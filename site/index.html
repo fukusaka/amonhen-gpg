@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amonhen GPG — keep your own GnuPG keys usable and safe</title>
+<meta name="description" content="A front end for GnuPG on the Mac. See which of your keys you can sign, decrypt and log in with, and get warned before a key expires or is lost for good.">
+<meta property="og:title" content="Amonhen GPG">
+<meta property="og:description" content="Keep your own GnuPG keys usable and safe.">
+<meta property="og:image" content="https://fukusaka.github.io/amonhen-gpg/images/banner.png">
+<link rel="icon" href="images/icon.png">
+<link rel="alternate" hreflang="ja" href="ja/">
+<link rel="stylesheet" href="style.css">
+<script src="main.js"></script>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <a href="./"><strong>Amonhen GPG</strong></a>
+  <nav>
+    <a href="#download">Downloads</a>
+    <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/docs/ui.md">Docs</a>
+    <a href="https://github.com/fukusaka/amonhen-gpg">GitHub</a>
+    <a href="ja/" hreflang="ja" lang="ja">日本語</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <img class="icon" src="images/icon.png" alt="" width="128" height="128">
+  <h1>Amonhen GPG</h1>
+  <p class="tagline">Keep your own GnuPG keys usable and safe.</p>
+
+  <p class="warning" role="note"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 18.5 17H1.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 8v4.2M10 14.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>This software is in development, and its behavior may change without notice. Keep backups of your secret keys.</span></p>
+  <div class="get">
+    <div class="choice">
+      <a class="button" href="https://github.com/fukusaka/amonhen-gpg/releases/download/v{{VERSION}}/Amonhen-GPG-{{VERSION}}.zip">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10M5.5 8.5 10 13l4.5-4.5M4 17h12"/></svg>
+        Download for Mac
+      </a>
+      <p class="meta">Version {{VERSION}} · macOS 14.4 or later · Apple silicon</p>
+      <p class="license">Free and open source · <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/LICENSE-MIT">MIT</a> or <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/LICENSE-APACHE">Apache-2.0</a></p>
+      <div class="oneliner"><code>curl -fsSL https://raw.githubusercontent.com/fukusaka/amonhen-gpg/main/scripts/install-app.sh | sh -s -- stable</code><button class="copy" type="button" data-done="Copied">Copy</button></div>
+    </div>
+    <p class="more"><a href="#download">Other downloads</a></p>
+  </div>
+
+  <figure class="shot">
+    <img src="images/my-keys.png" width="2200" height="1280"
+      alt="My Keys in Amonhen GPG: a usable key that expires in 19 days and has no backup, a key whose secret key is on another machine, and keys used before">
+  </figure>
+</section>
+
+<ul class="points">
+  <li><h3>Your keys first</h3><p>See at a glance which keys can sign, decrypt and log in, and where.</p></li>
+  <li><h3>A pure front end</h3><p>GnuPG does all the cryptography. Passphrases go to pinentry, never through the app.</p></li>
+</ul>
+
+<section class="features">
+  <h2>What it does</h2>
+  <ul>
+    <li><h3>Expiry</h3><p>Extend a key and its subkeys at once.</p></li>
+    <li><h3>Names and addresses</h3><p>Add, make primary or revoke them.</p></li>
+    <li><h3>Others' keys</h3><p>Find them, check the fingerprint, then import.</p></li>
+    <li><h3>Local signatures to another Mac</h3><p>Carry them to a Mac without your primary key.</p></li>
+    <li><h3>SSH</h3><p>Log in with your GPG key through gpg-agent.</p></li>
+    <li><h3>SSH Signers</h3><p>Keep git's allowed signers up to date.</p></li>
+  </ul>
+</section>
+
+<section class="downloads" id="download">
+  <h2>Downloads</h2>
+  <div class="dl">
+    <section>
+      <h3>For Mac</h3>
+      <p class="req">macOS 14.4 or later, Apple silicon · v{{VERSION}}</p>
+      <ul>
+        <li><a href="https://github.com/fukusaka/amonhen-gpg/releases/download/v{{VERSION}}/Amonhen-GPG-{{VERSION}}.zip">Amonhen-GPG-{{VERSION}}.zip</a></li>
+      </ul>
+    </section>
+  </div>
+  <p class="links">
+    <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/docs/install.md">Installation guide</a>
+    <a href="https://github.com/fukusaka/amonhen-gpg/releases/tag/snapshot">Development snapshot</a>
+    <a href="https://github.com/fukusaka/amonhen-gpg/releases">All releases</a>
+  </p>
+  <p class="note">Needs GnuPG 2.4.6 or later: <code>brew install gnupg pinentry-mac</code></p>
+</section>
+</main>
+
+<footer>
+  <a href="https://github.com/fukusaka/amonhen-gpg">GitHub</a>
+  <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/docs/ui.md">Screens</a>
+  <a href="ja/" hreflang="ja" lang="ja">日本語</a>
+  <span>License: <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/LICENSE-MIT">MIT</a> or <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/LICENSE-APACHE">Apache-2.0</a></span>
+</footer>
+
+</div>
+</body>
+</html>

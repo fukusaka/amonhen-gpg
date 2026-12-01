@@ -4,7 +4,7 @@
 # `tested-<tree>` という成果物を残す。main への push では、次のどちらかなら試験を飛ばす（tested=true）。
 #   - この tree の成果物がある（PR の CI のあとで main が動いていなければ、merge したコミットは PR で試した中身と同じ）
 #   - 1 つ前のコミット（first parent）の tree の成果物があり、そこからの違いが CI の試すもののない文書だけ
-#     （docs/・*.md。ci.yml の pull_request の paths-ignore と同じ）
+#     （docs/・site/・*.md。ci.yml の pull_request の paths-ignore と同じ）
 # 成果物は、このリポジトリのブランチの実行のものだけを数える（fork の PR は、自分の ci.yml で試験を飛ばして成果物を
 # 作れるので）。PR では、いつも tested=false。API が読めなければ、試験を流す側に倒す。
 #   GH_TOKEN・GITHUB_REPOSITORY・GITHUB_EVENT_NAME を渡して、scripts/ci-tested-tree.sh（checkout は fetch-depth: 2）
@@ -51,7 +51,7 @@ if [ -n "$run" ]; then
 fi
 
 if parent=$(git rev-parse -q --verify 'HEAD^1^{tree}'); then
-  code=$(git diff --name-only HEAD^1 HEAD | grep -Ev '^docs/|\.md$' || true)
+  code=$(git diff --name-only HEAD^1 HEAD | grep -Ev '^(docs|site)/|\.md$' || true)
   if [ -z "$code" ]; then
     run=$(tested_run "$parent")
     if [ -n "$run" ]; then
