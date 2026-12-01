@@ -6,6 +6,11 @@ notes.
 
 ## Unreleased
 
+## [0.7.0] - 2026-12-02
+
+The app now updates itself: it checks GitHub once a day, if you agree, and installs a new version only when you say
+so. Versions up to 0.6.2 need one last update by hand.
+
 ### Added
 
 - The app updates itself. On the second launch it asks whether to check for updates automatically (once a day);
