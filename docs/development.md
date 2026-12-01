@@ -29,7 +29,8 @@ actionlint && zizmor --persona=pedantic .
 - `scripts/swift-build.sh` runs `swift build` in `apps/macos` so that the app records the real SDK version (Swift 6.4
   otherwise records the deployment target, and macOS shows the app with the old look).
 - `scripts/build-app.sh [stable|snapshot]` signs with `AMONHEN_SIGN_IDENTITY` if set (ad hoc otherwise), and notarizes
-  when the App Store Connect API keys are given (`scripts/notarize.sh`).
+  when the App Store Connect API keys are given (`scripts/notarize.sh`). It puts Sparkle.framework in the app for
+  updates, and with `AMONHEN_SPARKLE_KEY` it also writes `dist/appcast.xml` (`scripts/appcast.sh`).
 - The integration tests skip when `gpg` is missing. A test against a keyserver runs only with
   `AMONHEN_TEST_KEYSERVER=hkp://127.0.0.1:11371` and a local keyserver from `scripts/test-keyserver.sh up` (Podman).
 
@@ -92,6 +93,15 @@ compiles it again if there is none), signs and notarizes it, and makes the Relea
 notarization secrets live in the `release` environment; the `publish` environment holds no secrets and requires a
 reviewer, so nothing is signed or released until someone approves it. `scripts/build-app.sh` runs both halves,
 `scripts/compile-app.sh` and `scripts/package-app.sh`.
+
+The app updates itself with [Sparkle](https://sparkle-project.org) (`apps/macos/Sources/AmonhenGpg/Updates.swift`).
+Each Release carries an `appcast.xml` next to the zip, listing only that version: the stable app reads the one on the
+latest Release, and the snapshot app the one on the `snapshot` pre-release (`SUFeedURL`, written by
+`scripts/package-app.sh`). `scripts/appcast.sh` signs both the zip and the appcast with the EdDSA key in the `release`
+environment's `AMONHEN_SPARKLE_KEY` secret, and the app rejects anything not signed with the public key in its
+`Info.plist` (`SUPublicEDKey`, `SURequireSignedFeed`). The packaging stops without that secret. The private key is in
+the maintainer's login keychain (Sparkle's `generate_keys`); losing it means users must update by hand once to a build
+with a new public key.
 
 User-visible changes go under `Unreleased` in `CHANGELOG.md` (English only), grouped per release rather than per
 commit. To release:

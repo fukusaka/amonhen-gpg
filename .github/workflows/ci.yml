@@ -273,5 +273,6 @@ jobs:
             exit 0
           fi
           gh release delete snapshot --yes --cleanup-tag || true
-          gh release create snapshot dist/*.zip --prerelease --target "$GITHUB_SHA" --title "Snapshot $VERSION" \
+          # appcast.xml: snapshot のアプリは、これを見て更新を知る（scripts/package-app.sh の SUFeedURL）。
+          gh release create snapshot dist/*.zip dist/appcast.xml --prerelease --target "$GITHUB_SHA" --title "Snapshot $VERSION" \
             --notes "The latest main ($VERSION), rebuilt whenever CI passes. Signed and notarized."

@@ -41,7 +41,7 @@ curl -fsSL https://raw.githubusercontent.com/fukusaka/amonhen-gpg/main/scripts/i
 ```
 
 [最新の正式版](https://github.com/fukusaka/amonhen-gpg/releases/latest)を `Amonhen GPG.app` として
-`/Applications` に入れます。新しくするときも同じ行を実行します。手で取ってくる方法、開発中の snapshot、ほかの
+`/Applications` に入れます。そのあとは、アプリが自分を新しくします（先に尋ねます）。手で取ってくる方法、開発中の snapshot、ほかの
 フォルダに入れる方法、取ってきたものの確かめ方は、[インストール](docs/ja/install.md)を見てください。
 
 ## 文書

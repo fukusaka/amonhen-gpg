@@ -63,6 +63,8 @@ let model = KeyringModel(program: GpgProgram.resolve(option: options.gpg), homed
 let staging = StagingModel(main: model, dir: Staging.directory(in: FileManager.default.temporaryDirectory))
 /// SSH の署名者の記録とファイル（~/Library/Application Support/Amonhen GPG）。
 let signers = SignersModel()
+/// 自動更新（Sparkle）。撮るときは動かさない（尋ねる窓を出さない）。
+let updates = Updates(enabled: options.snapshot == nil)
 
 struct GpgApp: App {
     @NSApplicationDelegateAdaptor var delegate: AppDelegate
@@ -85,7 +87,10 @@ struct GpgApp: App {
         // 他者の鍵の表の列がすべて入る大きさ
         .defaultSize(width: Snapshot.windowSize.width, height: Snapshot.windowSize.height)
         .windowResizability(options.sheet != nil && options.snapshot != nil ? .contentSize : .automatic)
-        .commands { KeyCommands() }
+        .commands {
+            UpdateCommands(updates: updates)
+            KeyCommands()
+        }
 
         // 鍵ごとの窓（詳細）。フィンガープリントで開くので、同じ鍵は同じ窓になる。
         WindowGroup(id: "key", for: String.self) { $fingerprint in
@@ -96,7 +101,7 @@ struct GpgApp: App {
         .defaultSize(width: 620, height: 640)
 
         Settings {
-            SettingsView(model: model, staging: staging, fixedProgram: options.gpg)
+            SettingsView(model: model, staging: staging, updates: updates, fixedProgram: options.gpg)
         }
     }
 }

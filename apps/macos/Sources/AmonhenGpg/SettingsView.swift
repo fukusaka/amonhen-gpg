@@ -3,10 +3,11 @@ import AppKit
 import SwiftUI
 
 /// 設定（⌘,）。使う gpg を選ぶ。選ばなければ自動で探す（`GpgProgram.locate`）。鍵サーバーと、受け入れ前の鍵が
-/// 名前を引く仕組みも選ぶ。
+/// 名前を引く仕組みも選ぶ。.app なら、自動更新も。
 struct SettingsView: View {
     let model: KeyringModel
     let staging: StagingModel
+    let updates: Updates
     /// 起動の引数 `--gpg` で決まっていれば、その場所（設定では変えられない）。
     let fixedProgram: String?
     @State private var chosen = GpgProgram.chosen()
@@ -64,6 +65,9 @@ struct SettingsView: View {
                 }
             }
             keyserverSection
+            if updates.available {
+                UpdatesSection(updates: updates)
+            }
         }
         .formStyle(.grouped)
         .frame(width: 540)
