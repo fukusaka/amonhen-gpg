@@ -6,6 +6,10 @@ notes.
 
 ## Unreleased
 
+## [0.6.2] - 2026-12-01
+
+Snapshots are notarized like releases, so a snapshot downloaded in a browser opens without a security warning.
+
 ### Changed
 
 - Snapshots are notarized too, so they open without a security warning even when downloaded in a browser.
