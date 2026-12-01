@@ -63,9 +63,22 @@ swift scripts/make-icon.swift      # apps/macos/Icons（16・32・64 px を確�
 swift scripts/make-banner.swift    # docs/images/banner.png
 ```
 
+## ランディングページ
+
+ランディングページ（https://fukusaka.github.io/amonhen-gpg/）は `site/` の素の HTML です。英語の `index.html` と
+日本語の `ja/index.html` があり、両方を直します。`{{VERSION}}` は最新の正式版に置き換わります。手元で見るには:
+
+```sh
+scripts/build-site.sh /tmp/site 0.6.2    # 版を省くと、最新のリリースを GitHub に聞く（gh）
+python3 -m http.server -d /tmp/site
+```
+
+`.github/workflows/pages.yml` が、`main` で `site/`・絵・アイコンが変わったときと、正式版を出したあと（`release.yml`
+が最後に動かす）に作り直して GitHub Pages に出すので、ダウンロードのリンクは最新の版を指します。
+
 ## リリース
 
-CI（`.github/workflows/ci.yml`）は、`main` への push と pull request のたびにテストを流します。ただし、Markdown のファイルか `docs/` だけを変える pull request では流しません。テストは同じ中身（tree）につき 1 回です。pull request のテストが通ると成果物 `tested-<tree>` を残し、同じ tree の `main` への push（または、試した親から文書だけを変えたもの）ではテストを飛ばします（`scripts/ci-tested-tree.sh`）。`main` がもう先に進んだコミットでは、macOS のテストと snapshot を先のコミットの CI に任せます（`scripts/ci-main-moved.sh`）。その実行は通ったことになります。CodeQL は pull request では流さず、`main` への push のたびに Rust と Actions を、週に 1 回は Swift も含めてすべてを調べます。`main` では、通ったら署名・公証した
+CI（`.github/workflows/ci.yml`）は、`main` への push と pull request のたびにテストを流します。ただし、Markdown のファイル・`docs/`・`site/` だけを変える pull request では流しません。テストは同じ中身（tree）につき 1 回です。pull request のテストが通ると成果物 `tested-<tree>` を残し、同じ tree の `main` への push（または、試した親から文書だけを変えたもの）ではテストを飛ばします（`scripts/ci-tested-tree.sh`）。`main` がもう先に進んだコミットでは、macOS のテストと snapshot を先のコミットの CI に任せます（`scripts/ci-main-moved.sh`）。その実行は通ったことになります。CodeQL は pull request では流さず、`main` への push のたびに Rust と Actions を、週に 1 回は Swift も含めてすべてを調べます。`main` では、通ったら署名・公証した
 snapshot を作り、`snapshot` の pre-release を置き換えます。`Cargo.toml` の版を上げたコミットでは、snapshot の代わりに正式版を
 コンパイルし、署名の鍵を使わずに 30 日残します（`stable-compiled`。`scripts/ci-release-commit.sh`）。`Cargo.toml`
 と同じ版の `v<版>` のタグを打ち、CI が通っていれば、承認を待ってから、そのコンパイルしたもの（なければコンパイルから）を

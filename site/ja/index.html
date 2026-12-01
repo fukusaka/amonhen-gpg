@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amonhen GPG — 自分の鍵を守り、使い続けるための GnuPG フロントエンド</title>
+<meta name="description" content="Mac で使う GnuPG のフロントエンド。署名・復号・ログインに使える鍵と、その鍵がどこにあるかが、ひと目でわかります。">
+<meta property="og:title" content="Amonhen GPG">
+<meta property="og:description" content="自分の鍵を守り、使い続けるための GnuPG フロントエンド。">
+<meta property="og:image" content="https://fukusaka.github.io/amonhen-gpg/images/banner.png">
+<link rel="icon" href="../images/icon.png">
+<link rel="alternate" hreflang="en" href="../">
+<link rel="stylesheet" href="../style.css">
+<script src="../main.js"></script>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <a href="./"><strong>Amonhen GPG</strong></a>
+  <nav>
+    <a href="#download">ダウンロード</a>
+    <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/docs/ja/ui.md">文書</a>
+    <a href="https://github.com/fukusaka/amonhen-gpg">GitHub</a>
+    <a href="../" hreflang="en" lang="en">English</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <img class="icon" src="../images/icon.png" alt="" width="128" height="128">
+  <h1>Amonhen GPG</h1>
+  <p class="tagline">自分の鍵を守り、使い続けるための GnuPG フロントエンド。</p>
+
+  <p class="warning" role="note"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 18.5 17H1.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 8v4.2M10 14.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>開発中のソフトウェアです。予告なく仕様が変わることがあります。大切な秘密鍵は、バックアップを取っておいてください。</span></p>
+  <div class="get">
+    <div class="choice">
+      <a class="button" href="https://github.com/fukusaka/amonhen-gpg/releases/download/v{{VERSION}}/Amonhen-GPG-{{VERSION}}.zip">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10M5.5 8.5 10 13l4.5-4.5M4 17h12"/></svg>
+        Mac 版をダウンロード
+      </a>
+      <p class="meta">バージョン {{VERSION}} · macOS 14.4 以降 · Apple シリコン</p>
+      <p class="license">無料のオープンソース · <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/LICENSE-MIT">MIT</a> または <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/LICENSE-APACHE">Apache-2.0</a></p>
+      <div class="oneliner"><code>curl -fsSL https://raw.githubusercontent.com/fukusaka/amonhen-gpg/main/scripts/install-app.sh | sh -s -- stable</code><button class="copy" type="button" data-done="コピーしました">コピー</button></div>
+    </div>
+    <p class="more"><a href="#download">ほかのダウンロード</a></p>
+  </div>
+
+  <figure class="shot">
+    <img src="../images/my-keys.png" width="2200" height="1280"
+      alt="Amonhen GPG の「自分の鍵」。あと 19 日で期限が切れ、バックアップのない使える鍵、秘密鍵が別のマシンにある鍵、使えた鍵">
+  </figure>
+</section>
+
+<ul class="points">
+  <li><h3>自分の鍵が主役</h3><p>署名・復号・ログインに使える鍵と、その鍵がどこにあるかが、ひと目でわかります。</p></li>
+  <li><h3>純粋なフロントエンド</h3><p>暗号の処理は GnuPG に、パスフレーズの入力は pinentry におまかせです。</p></li>
+</ul>
+
+<section class="features">
+  <h2>できること</h2>
+  <ul>
+    <li><h3>期限の延長</h3><p>鍵とサブ鍵の有効期限を、まとめて延ばせます。</p></li>
+    <li><h3>名前とメールアドレス</h3><p>追加や失効、どれを主に使うかの設定ができます。</p></li>
+    <li><h3>他者の鍵</h3><p>鍵を探し、フィンガープリントを確かめてから取り込めます。</p></li>
+    <li><h3>ローカル署名を別の Mac へ</h3><p>主鍵のない Mac にも、ローカル署名を移せます。</p></li>
+    <li><h3>SSH</h3><p>GPG の鍵で、SSH にログインできます（gpg-agent 経由）。</p></li>
+    <li><h3>SSH の署名者</h3><p>git の allowed signers を、最新の状態に保てます。</p></li>
+  </ul>
+</section>
+
+<section class="downloads" id="download">
+  <h2>ダウンロード</h2>
+  <div class="dl">
+    <section>
+      <h3>Mac 版</h3>
+      <p class="req">macOS 14.4 以降、Apple シリコン · v{{VERSION}}</p>
+      <ul>
+        <li><a href="https://github.com/fukusaka/amonhen-gpg/releases/download/v{{VERSION}}/Amonhen-GPG-{{VERSION}}.zip">Amonhen-GPG-{{VERSION}}.zip</a></li>
+      </ul>
+    </section>
+  </div>
+  <p class="links">
+    <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/docs/ja/install.md">インストールの手引き</a>
+    <a href="https://github.com/fukusaka/amonhen-gpg/releases/tag/snapshot">開発中の snapshot</a>
+    <a href="https://github.com/fukusaka/amonhen-gpg/releases">すべてのリリース</a>
+  </p>
+  <p class="note">GnuPG 2.4.6 以降が必要です: <code>brew install gnupg pinentry-mac</code></p>
+</section>
+</main>
+
+<footer>
+  <a href="https://github.com/fukusaka/amonhen-gpg">GitHub</a>
+  <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/CHANGELOG.md">変更履歴</a>
+  <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/docs/ja/ui.md">画面</a>
+  <a href="../" hreflang="en" lang="en">English</a>
+  <span>ライセンス: <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/LICENSE-MIT">MIT</a> または <a href="https://github.com/fukusaka/amonhen-gpg/blob/main/LICENSE-APACHE">Apache-2.0</a></span>
+</footer>
+
+</div>
+</body>
+</html>
