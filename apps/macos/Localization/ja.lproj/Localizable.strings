@@ -652,3 +652,8 @@
 "%@ no-reply address" = "%@ の noreply のアドレス";
 "Trust the keys as the account shows them." = "アカウントが示すとおりに、鍵を信頼します。";
 "How Keys Flow" = "鍵の流れ";
+"Check for Updates…" = "アップデートを確認…";
+"Updates" = "アップデート";
+"Check for updates automatically" = "アップデートを自動で確認";
+"Check Now" = "今すぐ確認";
+"Checks once a day for a newer version on GitHub and asks before installing it." = "1 日に 1 回、GitHub に新しい版があるかを確かめ、入れる前に尋ねます。";

@@ -31,6 +31,16 @@ Suite (or uses the one chosen in Settings, ⌘,), and opens your usual keyring (
    can keep both.
 3. Open it.
 
+## Updates
+
+The app updates itself with [Sparkle](https://sparkle-project.org). On the second launch it asks whether to check
+for updates automatically (once a day). You can also choose Check for Updates… in the app menu, or change the setting
+under Updates in Settings (⌘,). When a newer version is out, the app shows what changed and installs it only if you
+agree. The stable app follows stable releases, and the snapshot follows the latest snapshot. Each update is checked
+against the app's own signing key before it is installed.
+
+Version 0.6.2 and earlier do not have this: update them once by hand or with the line below.
+
 ## Install or update in one line
 
 This script finds the latest release, downloads it and installs it (or replaces the one you have). It only needs

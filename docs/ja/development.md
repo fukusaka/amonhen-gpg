@@ -28,7 +28,8 @@ actionlint && zizmor --persona=pedantic .
 - `scripts/swift-build.sh` は `apps/macos` で `swift build` を実行し、アプリに本当の SDK の版を記録させます（Swift 6.4
   のままでは対応する最低の版が記録され、macOS が昔の見た目で出します）。
 - `scripts/build-app.sh [stable|snapshot]` は、`AMONHEN_SIGN_IDENTITY` があればそれで署名し（なければ ad-hoc）、
-  App Store Connect の API キーがあれば公証します（`scripts/notarize.sh`）。
+  App Store Connect の API キーがあれば公証します（`scripts/notarize.sh`）。自動更新のため Sparkle.framework を
+  アプリに入れ、`AMONHEN_SPARKLE_KEY` があれば `dist/appcast.xml` も作ります（`scripts/appcast.sh`）。
 - 結合テストは `gpg` がなければ飛ばします。鍵サーバーを使うテストは、`scripts/test-keyserver.sh up`（Podman）で
   手元に鍵サーバーを立て、`AMONHEN_TEST_KEYSERVER=hkp://127.0.0.1:11371` を付けたときだけ動きます。
 
@@ -85,6 +86,14 @@ snapshot を作り、`snapshot` の pre-release を置き換えます。`Cargo.t
 組み立てて署名・公証し、Release を作ります（`release.yml`）。署名と公証の secret は、環境 `release` に置いてあります。
 環境 `publish` は secret を持たず承認者を求めるので、誰かが承認するまで、署名も Release もしません。
 `scripts/build-app.sh` は、`scripts/compile-app.sh` と `scripts/package-app.sh` の両方を行います。
+
+アプリは [Sparkle](https://sparkle-project.org) で自分を新しくします（`apps/macos/Sources/AmonhenGpg/Updates.swift`）。
+どの Release にも、zip と並べてその版だけを載せた `appcast.xml` を置きます。正式版のアプリは最新の Release のものを、
+snapshot のアプリは `snapshot` の pre-release のものを見ます（`SUFeedURL`。`scripts/package-app.sh` が書く）。
+`scripts/appcast.sh` は、環境 `release` の secret `AMONHEN_SPARKLE_KEY` の EdDSA の鍵で zip と appcast の両方に署名し、
+アプリは `Info.plist` の公開鍵（`SUPublicEDKey`・`SURequireSignedFeed`）で署名されていないものを受け付けません。
+その secret がなければ、組み立ては止まります。秘密鍵は管理する人のログインキーチェーンにあります（Sparkle の
+`generate_keys`）。失うと、利用者は新しい公開鍵のビルドへ一度だけ手で更新することになります。
 
 利用者から見える変更は、`CHANGELOG.md`（英語だけ）の `Unreleased` に書きます。コミットごとではなく、リリースごとに
 まとめます。版を出すときは:

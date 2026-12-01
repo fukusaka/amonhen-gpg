@@ -6,6 +6,12 @@ notes.
 
 ## Unreleased
 
+### Added
+
+- The app updates itself. On the second launch it asks whether to check for updates automatically (once a day);
+  Check for Updates… in the app menu and Updates in Settings do it by hand. The stable app follows releases and the
+  snapshot app follows snapshots. Updates are signed, and the app installs only those signed with its key.
+
 ## [0.6.2] - 2026-12-01
 
 Snapshots are notarized like releases, so a snapshot downloaded in a browser opens without a security warning.

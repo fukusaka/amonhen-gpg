@@ -114,7 +114,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           scripts/changelog-notes.sh "${GITHUB_REF_NAME#v}" > notes.md
-          gh release create "$GITHUB_REF_NAME" dist/*.zip --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+          # appcast.xml: 正式版のアプリは、最新の Release のこれを見て更新を知る（scripts/package-app.sh の SUFeedURL）。
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/appcast.xml --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
 
   # ランディングページのダウンロードのリンクを、出したばかりの版に直す（pages.yml）。
   site:

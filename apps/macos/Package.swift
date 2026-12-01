@@ -12,6 +12,10 @@ let package = Package(
         .library(name: "AmonhenGpgKit", targets: ["AmonhenGpgKit"]),
         .executable(name: "AmonhenGpg", targets: ["AmonhenGpg"]),
     ],
+    dependencies: [
+        // 自動更新（Sparkle 2）。配るアプリに Sparkle.framework を入れ、署名する（scripts/compile-app.sh・package-app.sh）。
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
+    ],
     targets: [
         .systemLibrary(name: "CAmonhenGpg", path: "Sources/CAmonhenGpg"),
         .target(
@@ -25,8 +29,10 @@ let package = Package(
         ),
         .executableTarget(
             name: "AmonhenGpg",
-            dependencies: ["AmonhenGpgKit"],
-            swiftSettings: [.defaultIsolation(MainActor.self)]
+            dependencies: ["AmonhenGpgKit", .product(name: "Sparkle", package: "Sparkle")],
+            swiftSettings: [.defaultIsolation(MainActor.self)],
+            // .app の Contents/Frameworks の Sparkle.framework を見つける。
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
         .testTarget(name: "AmonhenGpgKitTests", dependencies: ["AmonhenGpgKit"]),
     ]

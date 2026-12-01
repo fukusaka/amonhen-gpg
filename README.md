@@ -43,7 +43,7 @@ curl -fsSL https://raw.githubusercontent.com/fukusaka/amonhen-gpg/main/scripts/i
 ```
 
 This installs the [latest release](https://github.com/fukusaka/amonhen-gpg/releases/latest) as `Amonhen GPG.app` in
-`/Applications`. Run it again to update. For downloading by hand, the development snapshot, other folders and checking
+`/Applications`. The app then updates itself (it asks first). For downloading by hand, the development snapshot, other folders and checking
 a download, see [Installation](docs/install.md).
 
 ## Documents

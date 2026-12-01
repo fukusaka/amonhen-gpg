@@ -1,7 +1,8 @@
 name: Build
 
 # 配る Amonhen GPG.app を作る（ci.yml の snapshot・正式版のコンパイルと release.yml から呼ぶ）。compile でコンパイルし、
-# package で組み立てて署名し、zip にし、notarize なら公証に出して結果を綴じ込む。成果物 app: dist/ の zip。
+# package で組み立てて署名し、zip にし、notarize なら公証に出して結果を綴じ込む。成果物 app: dist/ の zip と、
+# 自動更新の appcast（dist/appcast.xml。scripts/appcast.sh）。
 #
 # 署名の前で 2 つに分けられる。package が false なら、コンパイルだけをして、その成果物（<mode>-compiled）を残す
 # （ci.yml が、版を上げたコミットで正式版をコンパイルしておく）。from-run に実行の番号を渡すと、コンパイルはせずに、
@@ -106,6 +107,8 @@ jobs:
       AMONHEN_NOTARY_KEY: ${{ inputs.notarize && secrets.AMONHEN_NOTARY_KEY || '' }}
       AMONHEN_NOTARY_KEY_ID: ${{ inputs.notarize && secrets.AMONHEN_NOTARY_KEY_ID || '' }}
       AMONHEN_NOTARY_ISSUER: ${{ inputs.notarize && secrets.AMONHEN_NOTARY_ISSUER || '' }}
+      # 自動更新（Sparkle）の appcast と zip に署名する鍵（scripts/appcast.sh）。
+      AMONHEN_SPARKLE_KEY: ${{ secrets.AMONHEN_SPARKLE_KEY }}
     outputs:
       version: ${{ steps.package.outputs.version }}
       zip: ${{ steps.package.outputs.zip }}
@@ -128,6 +131,8 @@ jobs:
       # 公証するときは、公証の鍵が 3 つともそろっていなければ止める（欠けていると、公証しないまま進んでしまう）。
       - if: inputs.notarize
         run: test -n "${AMONHEN_NOTARY_KEY:-}" && test -n "${AMONHEN_NOTARY_KEY_ID:-}" && test -n "${AMONHEN_NOTARY_ISSUER:-}"
+      # 自動更新の鍵がなければ止める（appcast がないと、配ったアプリが更新を見つけられない）。
+      - run: test -n "${AMONHEN_SPARKLE_KEY:-}"
       - id: package
         run: |
           echo "version=$(scripts/version.sh "$MODE")" >> "$GITHUB_OUTPUT"
@@ -137,7 +142,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/appcast.xml
           # Release に載せるまでの受け渡しだけなので、長く残さない。
           retention-days: ${{ inputs.retention-days || 7 }}
           if-no-files-found: error
