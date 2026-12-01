@@ -1,4 +1,4 @@
-<h1><img src="docs/images/banner.png" alt="Amonhen GPG"></h1>
+<h1><a href="https://fukusaka.github.io/amonhen-gpg/"><img src="docs/images/banner.png" alt="Amonhen GPG"></a></h1>
 
 [![CI](https://github.com/fukusaka/amonhen-gpg/actions/workflows/ci.yml/badge.svg)](https://github.com/fukusaka/amonhen-gpg/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/fukusaka/amonhen-gpg)](https://github.com/fukusaka/amonhen-gpg/releases/latest)
