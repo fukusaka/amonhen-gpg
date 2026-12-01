@@ -9,8 +9,7 @@ release:
 - **Snapshot**: the latest development build, updated whenever the code passes its tests.
 
 > [!NOTE]
-> Stable releases are notarized and open without a security warning on macOS. Snapshots are signed but not notarized:
-> install them with the script below, or allow them once in System Settings > Privacy & Security after downloading.
+> Both stable releases and snapshots are signed and notarized, so they open without a security warning on macOS.
 
 ## GnuPG
 

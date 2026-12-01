@@ -1,7 +1,9 @@
 name: Release
 
-# 正式版（v0.1.0 など）。タグのコミットで CI が通っていることを確かめ、build.yml で作って公証し、承認されたら
-# CHANGELOG の要約を説明にして Release を作る。
+# 正式版（v0.1.0 など）。タグのコミットで CI が通っていることを確かめ、承認を得てから build.yml で組み立てて
+# 署名・公証し、CHANGELOG の要約を説明にして Release を作る。版を上げたそのコミットの main の CI（ci.yml の
+# release-build）が正式版をコンパイルしてあれば（成果物 stable-compiled）、コンパイルはせずにそれを使う。なければ
+# （版を上げたコミットのあとのコミットにタグを打った、成果物が切れた）、コンパイルから行う。
 on:
   push:
     tags: ['v[0-9]*']
@@ -30,30 +32,63 @@ jobs:
       - name: CHANGELOG にこの版の要約があるか
         run: scripts/changelog-notes.sh "${GITHUB_REF_NAME#v}" >/dev/null
       - name: このコミットで CI が通っているか
+        id: ci
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: scripts/require-ci.sh "$GITHUB_SHA"
+      # CI が通っていれば、release-build のコンパイルも通っている。
+      - name: その CI が正式版をコンパイルしたか
+        id: compiled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ steps.ci.outputs.run }}
+        run: |
+          count=$(gh api "repos/$GH_REPO/actions/runs/$RUN/artifacts?name=stable-compiled" \
+            --jq '[.artifacts[] | select(.expired == false)] | length')
+          if [ "$count" = 1 ]; then
+            echo "Packaging what CI compiled: https://github.com/$GH_REPO/actions/runs/$RUN"
+            echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          else
+            echo "CI didn't compile this release (or it has expired); compiling it again."
+          fi
+    outputs:
+      compiled-run: ${{ steps.compiled.outputs.run }}
+
+  # 署名の鍵を使う前に承認を待つ（環境 publish の Required reviewers。secret は置かない）。承認しなければ、署名も
+  # 公証もせず、何も出さない。署名を確かめたいときは、タグを打つ前に Build を手で起動する。
+  approve:
+    name: Approve the release
+    needs: check
+    environment: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - run: echo "Approved $GITHUB_REF_NAME"
 
   build:
     name: Build
-    needs: check
+    needs: [check, approve]
     # actionlint がまだ $/ の書き方を読めないので、./ で呼ぶ。
     uses: ./.github/workflows/build.yml # zizmor: ignore[self-repository]
     permissions:
       contents: read # コミットを取ってくる
+      actions: read # CI の実行がコンパイルした成果物を取ってくる
     with:
       mode: stable
       notarize: true
+      # 空ならコンパイルから。
+      from-run: ${{ needs.check.outputs.compiled-run }}
     # 署名と公証の鍵は環境 release の secret。渡さないと、環境を指定した build.yml のジョブの中でも空になる。
     secrets: inherit # zizmor: ignore[secrets-inherit]
 
   publish:
     name: Publish
     needs: build
-    # 環境 publish は承認者を求める。公証した zip（成果物 app）を確かめてから、Actions の画面で承認すると Release を作る。
-    # secret は置かない（署名と公証の鍵は環境 release）。
-    environment: publish
+    # build.yml の中で compile を飛ばした（from-run）ときも進める。
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

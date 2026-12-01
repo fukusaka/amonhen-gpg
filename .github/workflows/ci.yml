@@ -1,11 +1,16 @@
 name: CI
 
 # テストが通ったら、main への push では snapshot という pre-release を作り直す（テストが落ちたコミットは配らない）。
-# snapshot は署名するが公証はしない。
+# snapshot も正式版と同じく署名して公証する（ブラウザで取っても開けるように）。
+# アプリの版を上げたコミットでは、snapshot の代わりに正式版をコンパイルしておく（署名と公証は、タグの release.yml が
+# 承認のあとで）。
+# 試験は同じ中身（tree）につき 1 回: PR の CI が試した中身がそのまま main に入ったら、main では流さない
+# （scripts/ci-tested-tree.sh）。
 on:
   push:
     branches: [main]
-  # 文書だけを変える PR では流さない。main への push はいつも流す（release.yml がタグのコミットの CI を確かめるため）。
+  # 文書だけを変える PR では流さない。main への push はいつも流す（release.yml がタグのコミットの CI を確かめるため。
+  # 同じ中身を試してあれば、試験だけを飛ばす）。
   pull_request:
     paths-ignore:
       - '**.md'
@@ -14,19 +19,44 @@ on:
 # 既定では何も許さず、要るものだけをジョブで許す。
 permissions: {}
 
-# 同じブランチ・PR に新しく push したら、前の実行はやめる（main は最後まで流し、snapshot を載せるジョブだけを止める）。
+# 同じブランチ・PR に新しく push したら、前の実行はやめる。main はコミットごとに別の組にして、止めも待たせもしない
+# （正式版を出す前に、そのコミットの CI が通ったことを確かめるので）。
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # 試験を流すか（scripts/ci-tested-tree.sh。同じ中身を試してあれば main では流さない）。
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # コミットを取ってくる
+      actions: read # 試した中身の印（成果物 tested-<tree>）を探す
+    outputs:
+      tree: ${{ steps.tree.outputs.tree }}
+      tested: ${{ steps.tree.outputs.tested }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 1 つ前のコミットからの違いを見る（scripts/ci-tested-tree.sh）。
+          fetch-depth: 2
+          persist-credentials: false
+      - id: tree
+        run: scripts/ci-tested-tree.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   # コアは GTK4・WinUI でも使うので、Linux でも試す。結合テストは本物の gpg を一時的な鍵束で動かす（gpg がないと
   # 黙って飛ばすので、先に入っていることを確かめる）。
   rust:
     name: Rust (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.tested != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -39,18 +69,32 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # main への push で、main がもう先に進んでいたら、macOS では残りのステップを飛ばす（scripts/ci-main-moved.sh）。
+      # macOS のランナーは同時に 5 つまでしかない。
+      - if: runner.os == 'macOS' && github.event_name == 'push'
+        run: scripts/ci-main-moved.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
       # runner の rustup で、その時点の stable を入れる。
-      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - if: runner.os == 'macOS'
+      - if: env.MAIN_MOVED_ON != 'true'
+        run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - if: env.MAIN_MOVED_ON != 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - if: runner.os == 'macOS' && env.MAIN_MOVED_ON != 'true'
         run: brew install gnupg
-      - run: gpg --version
-      - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test --workspace --no-fail-fast
+      - if: env.MAIN_MOVED_ON != 'true'
+        run: gpg --version
+      - if: env.MAIN_MOVED_ON != 'true'
+        run: cargo fmt --all --check
+      - if: env.MAIN_MOVED_ON != 'true'
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - if: env.MAIN_MOVED_ON != 'true'
+        run: cargo test --workspace --no-fail-fast
 
   swift:
     name: Swift
+    needs: changes
+    if: needs.changes.outputs.tested != 'true'
     runs-on: macos-latest
     timeout-minutes: 30
     permissions:
@@ -59,36 +103,150 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # main への push で、main がもう先に進んでいたら、macOS では残りのステップを飛ばす（scripts/ci-main-moved.sh）。
+      # macOS のランナーは同時に 5 つまでしかない。
+      - if: runner.os == 'macOS' && github.event_name == 'push'
+        run: scripts/ci-main-moved.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
       # runner の rustup で、その時点の stable を入れる。
-      - run: rustup toolchain install stable --profile minimal && rustup default stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: brew install gnupg && gpg --version
-      - run: scripts/build-core.sh
-      - run: swift test
+      - if: env.MAIN_MOVED_ON != 'true'
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - if: env.MAIN_MOVED_ON != 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - if: env.MAIN_MOVED_ON != 'true'
+        run: brew install gnupg && gpg --version
+      - if: env.MAIN_MOVED_ON != 'true'
+        run: scripts/build-core.sh
+      - if: env.MAIN_MOVED_ON != 'true'
+        run: swift test
         working-directory: apps/macos
+
+  # 試験が通った中身（tree）の印。main への push の CI は、同じ中身なら試験を流さない（scripts/ci-tested-tree.sh）。
+  # main への push で試験を流したときは、main がまだこのコミットなら印を残す。
+  tested:
+    name: Tested
+    needs: [changes, rust, swift]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # main の先頭を読む
+    steps:
+      - id: keep
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          TESTED: ${{ needs.changes.outputs.tested }}
+          TREE: ${{ needs.changes.outputs.tree }}
+        run: |
+          if [ "$EVENT" = push ] && [ "$TESTED" != true ]; then
+            head=$(gh api "repos/$GH_REPO/commits/main" --jq .sha || true)
+            if [ "$head" != "$GITHUB_SHA" ]; then
+              echo "main has moved on to $head; not marking this tree as tested"
+              exit 0
+            fi
+          fi
+          echo "$TREE" > tested
+          echo "keep=true" >> "$GITHUB_OUTPUT"
+      - if: steps.keep.outputs.keep == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-${{ needs.changes.outputs.tree }}
+          path: tested
+          # PR を開いてからマージするまで。切れたら main で試験を流すだけ。
+          retention-days: 30
+          if-no-files-found: error
+
+  # snapshot は main の先頭のコミットだけ作る。古いコミットの snapshot は載せないので、作っても捨てるだけで、macOS の
+  # ランナーを長く取る。取り消すとそのコミットの CI が通らなかったことになる（scripts/require-ci.sh）ので、試験が
+  # 通った時点で main が先に進んでいたら飛ばす。
+  # 試験は、同じ中身を試してあれば飛ばす（skipped）ので、落ちたもの・取り消したものがないかで決める。changes が
+  # 落ちると試験はすべて飛ぶので、changes も待つ。
+  # アプリの版を上げたコミットなら（scripts/ci-release-commit.sh）、snapshot の代わりに正式版をコンパイルする。
+  snapshot-head:
+    name: Snapshot head
+    needs: [changes, rust, swift]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # main の先頭とタグを読む
+    outputs:
+      latest: ${{ steps.head.outputs.latest }}
+      release: ${{ steps.release.outputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 1 つ前のコミットの版と比べる（scripts/ci-release-commit.sh）。
+          fetch-depth: 2
+          persist-credentials: false
+      - id: release
+        run: scripts/ci-release-commit.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          head=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "main has moved on to $head; leaving the snapshot to its CI"
+            echo "latest=false" >> "$GITHUB_OUTPUT"
+          fi
 
   snapshot-build:
     name: Snapshot build
-    needs: [rust, swift]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: snapshot-head
+    # 状態を見る関数（!cancelled() など）のない if は、祖先に skipped のジョブ（試し済みで飛ばした試験）があると
+    # 自分も飛ぶ。ここから後ろは、どれも !cancelled() と直接の needs の結果で判断する。
+    if: ${{ !cancelled() && needs.snapshot-head.result == 'success' && needs.snapshot-head.outputs.latest == 'true' && needs.snapshot-head.outputs.release != 'true' }}
     # actionlint がまだ $/ の書き方を読めないので、./ で呼ぶ。
     uses: ./.github/workflows/build.yml # zizmor: ignore[self-repository]
     permissions:
       contents: read # コミットを取ってくる
+      actions: read # build.yml の package がコンパイルした成果物を取ってくる
     with:
       mode: snapshot
+      notarize: true
     # 署名と公証の鍵は環境 release の secret。渡さないと、環境を指定した build.yml のジョブの中でも空になる。
     secrets: inherit # zizmor: ignore[secrets-inherit]
+
+  # 版を上げたコミットでは、正式版をコンパイルだけして、成果物（stable-compiled）に残す。署名の鍵は使わない（secret を
+  # 渡さない）。組み立てて署名・公証するのは、このコミットに v<版> のタグを打ったときの release.yml（承認のあと）。
+  # タグを打つ前に main が先に進んでも作る（タグはこのコミットに打つので）。
+  release-build:
+    name: Release build
+    needs: snapshot-head
+    if: ${{ !cancelled() && needs.snapshot-head.result == 'success' && needs.snapshot-head.outputs.release == 'true' }}
+    # actionlint がまだ $/ の書き方を読めないので、./ で呼ぶ。
+    uses: ./.github/workflows/build.yml # zizmor: ignore[self-repository]
+    permissions:
+      contents: read # コミットを取ってくる
+      actions: read # build.yml の package（ここでは流さない）が求める
+    with:
+      mode: stable
+      package: false
+      # タグを打つまで残す。切れたら、release.yml がコンパイルからやり直す。
+      retention-days: 30
 
   snapshot-publish:
     name: Snapshot publish
     needs: snapshot-build
+    # 状態を見る関数（!cancelled() など）のない if は、祖先に skipped のジョブ（試し済みで飛ばした試験）があると
+    # 自分も飛ぶので、直接の needs の結果で判断する。
+    if: ${{ !cancelled() && needs.snapshot-build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # 新しいコミットの snapshot が来たら、前のものを載せるのはやめる。
+    # 1 つずつ載せる。CI の結果が正式版の確認に使われるので、新しいコミットが来ても止めない（取り消すと、その
+    # コミットの CI が通らなかったことになる）。代わりに、main がもう先に進んでいたら載せない。
     concurrency:
       group: snapshot-publish
-      cancel-in-progress: true
+      cancel-in-progress: false
     permissions:
       contents: write # Release を作る
       # ビルドの由来の証明（artifact attestations）。gh attestation verify で確かめられる。
@@ -108,6 +266,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.snapshot-build.outputs.version }}
         run: |
+          head=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "main has moved on to $head; leaving the snapshot to its CI"
+            exit 0
+          fi
           gh release delete snapshot --yes --cleanup-tag || true
           gh release create snapshot dist/*.zip --prerelease --target "$GITHUB_SHA" --title "Snapshot $VERSION" \
-            --notes "The latest main ($VERSION), rebuilt whenever CI passes. Signed but not notarized."
+            --notes "The latest main ($VERSION), rebuilt whenever CI passes. Signed and notarized."
