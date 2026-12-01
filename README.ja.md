@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/fukusaka/amonhen-gpg)](https://github.com/fukusaka/amonhen-gpg/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#ライセンス)
 
-[English](README.md)
+[Web サイト](https://fukusaka.github.io/amonhen-gpg/ja/) · [English](README.md)
 
 自分の鍵を、使える状態で失わずに持ち続けるための GnuPG のフロントエンド。自分の鍵のどれで署名・復号・ログインが
 できるか、それがどこにあるか（この Mac かスマートカードか）を示し、期限が切れる前や失いそうなときに知らせます。

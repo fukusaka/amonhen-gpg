@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/fukusaka/amonhen-gpg)](https://github.com/fukusaka/amonhen-gpg/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 
-[日本語](README.ja.md)
+[Website](https://fukusaka.github.io/amonhen-gpg/) · [日本語](README.ja.md)
 
 A front end for GnuPG that keeps your own keys usable and safe. It shows which of your keys you can sign, decrypt
 and log in with, and where (this Mac or a smart card), and warns before a key expires or is lost for good.
