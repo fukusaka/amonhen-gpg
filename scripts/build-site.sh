@@ -33,6 +33,6 @@ if grep -rl '{{' "$out" --include='*.html' >&2; then
 fi
 
 mkdir -p "$out/images"
-cp "$root/docs/images/my-keys.png" "$root/docs/images/banner.png" "$out/images/"
+cp "$root/docs/images/my-keys.png" "$root/docs/images/my-keys.ja.png" "$root/docs/images/banner.png" "$out/images/"
 cp "$root/apps/macos/Icons/AppIcon.png" "$out/images/icon.png"
 echo "build-site: app $version -> $out"
