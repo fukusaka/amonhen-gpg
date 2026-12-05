@@ -17,7 +17,7 @@ required-features = ["bindgen"]
 
 [dependencies]
 amonhen-gpg-core.workspace = true
-uniffi = "0.32.2"
+uniffi = "0.33.0"
 
 [features]
 bindgen = ["uniffi/cli"]
